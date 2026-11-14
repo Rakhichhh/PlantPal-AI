@@ -1,24 +1,445 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PlantPal AI | My Plants</title><link rel="stylesheet" href="styles.css"></head>
-<body><div class="layout"><aside><div class="logo">✿ <b>PlantPal</b><span>AI</span></div><div class="nav-title">WORKSPACE</div><a class="nav active" href="#plants">◫ &nbsp; My Plants</a><a class="nav" href="#schedule">▦ &nbsp; Care Schedule</a><a class="nav" href="#analytics">▤ &nbsp; Analytics</a><div class="side-note"><b>Students 1–4 integration</b><p>Builder, Factory Method, Strategy and Observer are implemented in Java.</p></div></aside>
-<main><header><div><div class="eyebrow">YOUR BOTANICAL WORKSPACE</div><h1>Grow something good.</h1><p class="muted">Organize your plants and create care tasks in one place.</p></div><button id="addBtn" class="primary">+ Add plant</button></header>
-<section id="banner" class="banner">🌿 <span><b>Your indoor garden, simplified.</b><br><small>Every new plant gets a soil-check, inspection and fertilizer-review task.</small></span></section>
-<section id="aiScan" class="ai-panel"><div class="section-title"><h2>✨ Identify plant with Gemini</h2><span class="muted">Student 3 · Adapter Pattern</span></div>
-<p class="muted">Upload a JPG or PNG (up to 5 MB). AI suggestions must be checked before saving. Your API key stays on the backend.</p>
-<div class="scan-row"><label for="plantPhoto">Plant photo</label><input id="plantPhoto" type="file" accept="image/jpeg,image/png"><button type="button" class="primary" id="scanBtn">Analyze with AI</button></div>
-<div id="scanOutput" class="scan-output" role="status" aria-live="polite">No photo analyzed yet. You can always add plants manually.</div></section>
-<section id="plants"><div class="section-title"><h2>My plants <span id="count">0</span></h2><label><span class="sr">Search plants</span><input id="search" placeholder="Search your plants..."></label></div><div id="plantsGrid" class="grid"></div></section>
-<section id="schedule"><div class="section-title"><h2>Care schedule</h2><span class="muted">Generated using Factory Method and Strategy</span></div><div id="taskList" class="task-list"></div></section>
-<section id="planning"><div class="section-title"><h2>Smart planning</h2><span class="muted">Student 2 · Strategy + Observer</span></div>
-<div class="planning-card"><label for="planningPlant">Choose plant</label><select id="planningPlant"></select>
-<label for="careMode">Care strategy</label><select id="careMode"><option value="STANDARD">Standard: normal check interval</option><option value="CONSERVATIVE">Conservative: check soil more often</option></select>
-<button type="button" id="applyMode" class="primary">Apply strategy</button><p id="planningStatus" class="muted" role="status"></p></div>
-<div class="section-title"><h2>Activity notifications</h2><button type="button" id="refreshNotifications" class="secondary">Refresh</button></div><div id="notificationList" class="task-list"></div></section>
-<section id="analytics"><div class="section-title"><h2>Care Analytics</h2><span class="muted">Student 4 · Facade + Visitor</span></div>
-<div class="stats-grid"><div class="stat-card"><b id="statPlants">—</b><small>Plants</small></div><div class="stat-card"><b id="statTasks">—</b><small>Care tasks</small></div><div class="stat-card"><b id="statCompleted">—</b><small>Completed</small></div><div class="stat-card"><b id="statOverdue">—</b><small>Overdue</small></div><div class="stat-card"><b id="statPercent">—</b><small>Completion</small></div></div>
-<div class="analytics-actions"><button class="secondary" id="refreshAnalytics" type="button">Refresh analytics</button><a class="primary export-link" href="/api/workflows/report.csv" download>Export care report (CSV)</a></div>
-<p class="muted">Visitor gathers statistics from plants, care tasks, and notifications. Facade coordinates workflow and reports.</p></section>
-<footer>PlantPal AI · Students 1–4 integrated demo</footer>
-</main></div>
-<dialog id="editor"><form id="plantForm"><div class="dialog-top"><div><div class="eyebrow">PLANT PROFILE</div><h2 id="formTitle">Add a new plant</h2></div><button class="close" type="button" id="closeBtn" aria-label="Close">×</button></div><div class="fields"><label>Nickname <input required maxlength="80" name="nickname" placeholder="e.g. My Monstera"></label><label>Species <input required maxlength="120" name="species" placeholder="e.g. Monstera deliciosa"></label><label>Room <input required maxlength="80" name="room" placeholder="e.g. Living Room"></label><label>Light level <select name="lightLevel"><option value="INDIRECT">Indirect sunlight</option><option value="LOW">Low light</option><option value="BRIGHT">Bright light</option></select></label><label>Soil check interval (days) <input type="number" required min="1" max="90" name="wateringIntervalDays" value="7"></label><label>Photo URL (optional) <input name="photoUrl" maxlength="500" placeholder="https://..."></label><label class="wide">Notes <textarea name="notes" maxlength="500" rows="3" placeholder="Care instructions..."></textarea></label></div><p id="formError" class="error" role="alert"></p><div class="actions"><button type="button" id="cancelBtn" class="secondary">Cancel</button><button type="submit" class="primary" id="saveBtn">Save plant</button></div></form></dialog>
-<div id="toast" role="status" aria-live="polite"></div><script src="app.js"></script></body></html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>PlantPal AI — Botanical Journal and Care</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="layout">
+    <aside>
+        <div class="brand-wrap">
+            <a href="#garden" class="logo" data-page-link="garden">
+                <span class="logo-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round"><path
+                            d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path
+                            d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                </span>
+                <b>PlantPal</b><span class="logo-tag">AI</span>
+            </a>
+            <p class="brand-sub">Indoor herbarium and care log</p>
+        </div>
+
+        <div class="nav-title">DIRECTORY</div>
+        <nav class="side-nav" aria-label="Primary">
+            <a class="nav active" href="#garden" data-page-link="garden">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                </svg>
+                <span>My Garden</span>
+                <em class="nav-badge" id="navPlantCount">0</em>
+            </a>
+            <a class="nav" href="#care" data-page-link="care">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"/>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+                <span>Care and Strategy</span>
+                <em class="nav-badge tomato" id="navTaskCount">0</em>
+            </a>
+            <a class="nav" href="#analytics" data-page-link="analytics">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10"/>
+                    <line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+                <span>Analytics</span>
+            </a>
+            <a class="nav" href="#guide" data-page-link="guide">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </svg>
+                <span>Care Almanac</span>
+            </a>
+        </nav>
+
+        <div class="side-note">
+            <div class="note-kicker">AUTOMATIC WORKFLOW</div>
+            <strong>3-step care cycle</strong>
+            <p>Adding a plant generates soil-check, leaf inspection, and fertilizer tasks automatically.</p>
+        </div>
+    </aside>
+
+    <main>
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">BOTANICAL WORKSPACE</div>
+                <h1 id="pageHeading">Your indoor herbarium.</h1>
+                <p class="muted" id="pageSubtitle">Catalog species, scan leaves with Gemini, and keep watering schedules
+                    honest.</p>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="secondary" data-page-link="care">Today's Tasks</button>
+                <button id="addBtn" class="primary">+ Add plant</button>
+            </div>
+        </header>
+
+        <!-- PAGE 1: MY GARDEN -->
+        <div class="page-view active" id="page-garden">
+            <div class="bento-top">
+                <section id="aiScan" class="panel ai-panel">
+                    <div class="panel-head">
+                        <div>
+                            <span class="kicker-pill">Visual Identification</span>
+                            <h2>Identify specimen from photo</h2>
+                        </div>
+                        <span class="stamp">Aibar · Adapter Pattern</span>
+                    </div>
+                    <p class="muted">Upload a clear JPG or PNG leaf photo (max 5 MB). Review the suggested species and
+                        intervals before saving to your shelf.</p>
+
+                    <div class="scan-controls">
+                        <label for="plantPhoto" class="file-drop">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <span id="fileNameLabel">Choose JPG or PNG photo…</span>
+                            <input id="plantPhoto" type="file" accept="image/jpeg,image/png">
+                        </label>
+                        <button type="button" class="primary" id="scanBtn">Analyze photo</button>
+                    </div>
+
+                    <div id="scanOutput" class="scan-output" role="status" aria-live="polite">
+                        No photo analyzed yet. Upload a picture above or add a plant manually.
+                    </div>
+                </section>
+
+                <aside class="panel pulse-panel">
+                    <div class="panel-head">
+                        <div>
+                            <span class="kicker-pill sage">Greenhouse Pulse</span>
+                            <h2>Care rhythm</h2>
+                        </div>
+                    </div>
+                    <div class="pulse-metrics">
+                        <div class="pulse-row">
+                            <span>Active tasks pending</span>
+                            <strong id="pulsePending">0</strong>
+                        </div>
+                        <div class="pulse-row">
+                            <span>Average check cycle</span>
+                            <strong id="pulseAvgDays">—</strong>
+                        </div>
+                        <div class="pulse-row">
+                            <span>Most common light</span>
+                            <strong id="pulseTopLight">—</strong>
+                        </div>
+                    </div>
+                    <div class="pulse-tip">
+                        <strong>Seasonal note:</strong> Dry indoor air speeds up topsoil evaporation. Switch sensitive
+                        plants to <em>Conservative (3d)</em> in Care and Strategy.
+                    </div>
+                    <button type="button" class="secondary full-btn" data-page-link="care">Open Care and Strategy →
+                    </button>
+                </aside>
+            </div>
+
+            <section id="plants" class="collection-section">
+                <div class="section-title">
+                    <div class="title-with-count">
+                        <h2>Plant collection</h2>
+                        <span id="count" class="count-pill">0</span>
+                    </div>
+                    <label class="search-box">
+                        <span class="sr">Search plants</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <input id="search" placeholder="Filter by name, species, room...">
+                    </label>
+                </div>
+                <div id="plantsGrid" class="grid"></div>
+            </section>
+        </div>
+
+        <!-- PAGE 2: CARE and STRATEGY -->
+        <div class="page-view" id="page-care">
+            <div class="care-layout">
+                <section id="schedule" class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <span class="kicker-pill tomato">Action Queue</span>
+                            <h2>Care schedule</h2>
+                        </div>
+                        <span class="stamp">Rakhat · Factory Method</span>
+                    </div>
+                    <p class="muted">Check off completed tasks to recalculate upcoming care dates.</p>
+                    <div id="taskList" class="task-list"></div>
+                </section>
+
+                <div class="care-sidebar">
+                    <section id="planning" class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <span class="kicker-pill sage">Cadence Rules</span>
+                                <h2>Smart planning</h2>
+                            </div>
+                            <span class="stamp">Tair · Strategy + Observer</span>
+                        </div>
+                        <div class="planning-card">
+                            <div class="field-group">
+                                <label for="planningPlant">Target plant</label>
+                                <select id="planningPlant"></select>
+                            </div>
+                            <div class="field-group">
+                                <label for="careMode">Care strategy</label>
+                                <select id="careMode">
+                                    <option value="STANDARD">Standard — normal check interval (7 days)</option>
+                                    <option value="CONSERVATIVE">Conservative — check soil more often (3 days)</option>
+                                    <option value="INTENSIVE">Intensive — check soil daily (1 day)</option>
+                                </select>
+                            </div>
+                            <button type="button" id="applyMode" class="primary full-btn">Apply strategy</button>
+                            <p id="planningStatus" class="status-note" role="status"></p>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <span class="kicker-pill">Observer Feed</span>
+                                <h2>Activity notifications</h2>
+                            </div>
+                            <button type="button" id="refreshNotifications" class="secondary sm-btn">Refresh</button>
+                        </div>
+                        <div id="notificationList" class="task-list compact"></div>
+                        <div class="history-action">
+                            <button type="button" id="openHistoryBtn" class="secondary full-btn">View Notification
+                                History
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 3: ANALYTICS -->
+        <div class="page-view" id="page-analytics">
+            <section id="analytics" class="panel">
+                <div class="panel-head">
+                    <div>
+                        <span class="kicker-pill sage">Greenhouse Telemetry</span>
+                        <h2>Care Analytics</h2>
+                    </div>
+                    <span class="stamp">Nurtileu · Facade + Visitor</span>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <small>Total Plants</small>
+                        <b id="statPlants">—</b>
+                        <span class="stat-sub">Cataloged specimens</span>
+                    </div>
+                    <div class="stat-card">
+                        <small>Care Tasks</small>
+                        <b id="statTasks">—</b>
+                        <span class="stat-sub">Generated workflows</span>
+                    </div>
+                    <div class="stat-card">
+                        <small>Completed</small>
+                        <b id="statCompleted">—</b>
+                        <span class="stat-sub">Logged checkups</span>
+                    </div>
+                    <div class="stat-card accent-tomato">
+                        <small>Overdue</small>
+                        <b id="statOverdue">—</b>
+                        <span class="stat-sub">Needs attention</span>
+                    </div>
+                    <div class="stat-card accent-sage">
+                        <small>Completion Rate</small>
+                        <b id="statPercent">—</b>
+                        <span class="stat-sub">Overall adherence</span>
+                    </div>
+                </div>
+
+                <div class="analytics-split">
+                    <div class="sub-card">
+                        <h3>Light Exposure Distribution</h3>
+                        <p class="muted">Breakdown of your active shelf by light requirements.</p>
+                        <div id="lightBreakdown" class="bars-list"></div>
+                    </div>
+                    <div class="sub-card">
+                        <h3>Room Placement</h3>
+                        <p class="muted">Where your plants currently live across your space.</p>
+                        <div id="roomBreakdown" class="bars-list"></div>
+                    </div>
+                </div>
+
+                <div class="analytics-actions">
+                    <button class="secondary" id="refreshAnalytics" type="button">Refresh metrics</button>
+                    <a class="primary export-link" href="/api/workflows/report.csv" download>Export care report
+                        (CSV)</a>
+                </div>
+            </section>
+        </div>
+
+        <!-- PAGE 4: CARE ALMANAC (NEW ORGANIC PAGE) -->
+        <div class="page-view" id="page-guide">
+            <div class="guide-grid">
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <span class="kicker-pill sage">Field Reference</span>
+                            <h2>Light and Moisture Matrix</h2>
+                        </div>
+                    </div>
+                    <p class="muted">Match each plant's placement with the right watering strategy in PlantPal.</p>
+
+                    <div class="guide-cards">
+                        <article class="guide-item">
+                            <div class="guide-badge">BRIGHT LIGHT</div>
+                            <h3>South and West Windows</h3>
+                            <p>Direct sunbeams for 4+ hours. Soil dries rapidly; check moisture every 3–5 days and watch
+                                for crisp leaf edges.</p>
+                            <span class="guide-rec">Recommended: Standard or Conservative</span>
+                        </article>
+                        <article class="guide-item">
+                            <div class="guide-badge">INDIRECT SUNLIGHT</div>
+                            <h3>Filtered Room Glow</h3>
+                            <p>Bright ambient light without harsh midday rays. Ideal for Monstera, Ficus, and
+                                Philodendron varieties.</p>
+                            <span class="guide-rec">Recommended: Standard (7 days)</span>
+                        </article>
+                        <article class="guide-item">
+                            <div class="guide-badge">LOW LIGHT</div>
+                            <h3>North Corners and Hallways</h3>
+                            <p>Slower photosynthesis means slower water uptake. Always test 3 cm into soil before
+                                watering to prevent root rot.</p>
+                            <span class="guide-rec">Recommended: Standard (7–14 days)</span>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <span class="kicker-pill tomato">Live Shelf Index</span>
+                            <h2>Your Collection Cadence</h2>
+                        </div>
+                    </div>
+                    <p class="muted">Auto-generated care table based on your registered plants.</p>
+                    <div id="guideRoster" class="roster-list"></div>
+                </section>
+            </div>
+        </div>
+
+        <footer class="app-footer">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <div class="logo">
+                        <b>PlantPal</b><span class="logo-tag">AI</span>
+                    </div>
+                    <p>A calm botanical workspace for tracking indoor plants, automated care workflows, and Gemini
+                        visual diagnostics.</p>
+                </div>
+                <div class="footer-links">
+                    <div class="footer-col">
+                        <h4>Pages</h4>
+                        <a href="#garden" data-page-link="garden">My Garden</a>
+                        <a href="#care" data-page-link="care">Care and Strategy</a>
+                        <a href="#analytics" data-page-link="analytics">Care Analytics</a>
+                        <a href="#guide" data-page-link="guide">Care Almanac</a>
+                    </div>
+                    <div class="footer-col">
+                        <h4>Architecture</h4>
+                        <span>Adapter · Gemini AI</span>
+                        <span>Factory Method · Care Tasks</span>
+                        <span>Strategy and Observer · Schedules</span>
+                        <span>Facade and Visitor · Analytics</span>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 PlantPal AI · Built for mindful indoor gardening.</p>
+            </div>
+        </footer>
+    </main>
+</div>
+
+<dialog id="editor">
+    <form id="plantForm">
+        <div class="dialog-top">
+            <div>
+                <div class="eyebrow">SPECIMEN RECORD</div>
+                <h2 id="formTitle">Add a new plant</h2>
+            </div>
+            <button class="close" type="button" id="closeBtn" aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="fields">
+            <label>Nickname
+                <input required maxlength="80" name="nickname" placeholder="e.g. Corner Monstera">
+            </label>
+            <label>Species
+                <input required maxlength="120" name="species" placeholder="e.g. Monstera deliciosa">
+            </label>
+            <label>Room
+                <input required maxlength="80" name="room" placeholder="e.g. Living Room">
+            </label>
+            <label>Light level
+                <select name="lightLevel">
+                    <option value="INDIRECT">Indirect sunlight</option>
+                    <option value="LOW">Low light</option>
+                    <option value="BRIGHT">Bright light</option>
+                </select>
+            </label>
+            <label>Soil check interval (days)
+                <input type="number" required min="1" max="90" name="wateringIntervalDays" value="7">
+            </label>
+            <label>Photo URL (optional)
+                <input name="photoUrl" maxlength="500" placeholder="https://...">
+            </label>
+            <label class="wide">Care notes
+                <textarea name="notes" maxlength="500" rows="3"
+                          placeholder="Mist leaves weekly, keep away from cold draft..."></textarea>
+            </label>
+        </div>
+        <p id="formError" class="error" role="alert"></p>
+        <div class="actions">
+            <button type="button" id="cancelBtn" class="secondary">Cancel</button>
+            <button type="submit" class="primary" id="saveBtn">Save plant</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="historyDialog">
+    <div class="dialog-top">
+        <div>
+            <div class="eyebrow">OBSERVER ARCHIVE</div>
+            <h2>Notification History</h2>
+        </div>
+        <button class="close" type="button" id="closeHistoryBtn" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        </button>
+    </div>
+    <div id="historyNotificationList" class="task-list history-scroll"></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

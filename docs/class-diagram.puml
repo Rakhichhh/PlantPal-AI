@@ -1,30 +1,104 @@
 @startuml
-skinparam classAttributeIconSize 0
-interface CareReportElement { +accept(visitor) }
-interface CareReportVisitor {
-  +visit(PlantReportEntry)
-  +visit(TaskReportEntry)
-  +visit(NotificationReportEntry)
+title PlantPal-AI: Pattern Participants and Relationships
+
+package "com.plantpal.pattern" {
+    class PlantCareFacade {
+        - plantRecognitionProvider : PlantRecognitionProvider
+    	- strategyRegistry : CareStrategyRegistry
+    	- careEventPublisher : CareEventPublisher
+    	+ processNewPlant(photo: byte[]) : Plant
+    	+ generateCareSchedule(plant: Plant, mode: CareMode)
+    	+ generateReport() : String
 }
-class PlantReportEntry
-class TaskReportEntry
-class NotificationReportEntry
-class CareStatisticsVisitor
-class CareSummary
-class PlantCareFacade
-class PlantService
-class CarePlanningService
-class CareReportExportService
-CareReportElement <|.. PlantReportEntry
-CareReportElement <|.. TaskReportEntry
-CareReportElement <|.. NotificationReportEntry
-CareReportVisitor <|.. CareStatisticsVisitor
-PlantReportEntry ..> CareReportVisitor : accept
-TaskReportEntry ..> CareReportVisitor : accept
-NotificationReportEntry ..> CareReportVisitor : accept
-CareStatisticsVisitor --> CareSummary
-PlantCareFacade --> PlantService
-PlantCareFacade --> CarePlanningService
-PlantCareFacade ..> CareStatisticsVisitor
-CareReportExportService --> PlantCareFacade
+
+package "adapter" {
+    interface PlantRecognitionProvider {
+        + identifyPlant(photo: byte[]) : PlantAnalysis
+    }
+    class GeminiPlantAdapter implements PlantRecognitionProvider {
+        - geminiGateway : GeminiGateway
+    }
+    class GeminiGateway
+    GeminiPlantAdapter --> GeminiGateway : adapts
+}
+
+package "strategy" {
+    interface CareSchedulingStrategy {
+        + calculateNextCareDate(plant: Plant) : LocalDate
+    }
+    class StandardCareStrategy implements CareSchedulingStrategy
+    class IntensiveCareStrategy implements CareSchedulingStrategy
+    class ConservativeCareStrategy implements CareSchedulingStrategy
+    class CareStrategyRegistry
+    CareStrategyRegistry --> CareSchedulingStrategy : manages
+}
+
+package "builder" {
+    class PlantBuilder {
+        - plant : Plant
+        + withName() : PlantBuilder
+        + build() : Plant
+    }
+}
+
+package "factory" {
+    abstract class CareTaskCreator {
+        + createTask() : CareTask
+    }
+    class FertilizeCreator extends CareTaskCreator
+    class SoilCheckCreator extends CareTaskCreator
+    class InspectionCreator extends CareTaskCreator
+}
+
+package "observer" {
+    interface CareObserver {
+        + onCareEvent(event: CareEvent)
+    }
+    class CareEventPublisher {
+        + publish(event: CareEvent)
+    }
+    class CareNotificationObserver implements CareObserver
+    class CareScheduleObserver implements CareObserver
+    CareEventPublisher o--> CareObserver : notifies
+}
+
+package "decorator" {
+    interface NotificationText {
+        + getText() : String
+    }
+    class BasicNotification implements NotificationText
+    abstract class NotificationDecorator implements NotificationText {
+        - wrapped : NotificationText
+    }
+    class CareTipDecorator extends NotificationDecorator
+    class PlantNameDecorator extends NotificationDecorator
+    NotificationDecorator o--> NotificationText : wraps
+}
+
+package "visitor" {
+    interface CareReportVisitor {
+        + visit(summary: CareSummary)
+        + visit(plant: PlantReportEntry)
+    }
+    class CareStatisticsVisitor implements CareReportVisitor
+    
+    interface CareReportElement {
+        + accept(visitor: CareReportVisitor)
+    }
+    class CareSummary implements CareReportElement
+    class PlantReportEntry implements CareReportElement
+    CareReportElement ..> CareReportVisitor : accepts
+}
+
+' Relationships to Facade to tie it all together
+PlantCareFacade --> PlantRecognitionProvider : uses (Adapter)
+PlantCareFacade --> CareStrategyRegistry : uses (Strategy)
+PlantCareFacade --> PlantBuilder : uses (Builder)
+PlantCareFacade --> CareEventPublisher : triggers (Observer)
+PlantCareFacade ..> CareTaskCreator : creates tasks (Factory)
+PlantCareFacade ..> NotificationText : formats output (Decorator)
+PlantCareFacade ..> CareReportVisitor : runs stats (Visitor)
+
+
+}
 @enduml

@@ -1,21 +1,56 @@
 @startuml
+title Main Scenario: Adding a New Plant via AI Recognition
+
 actor User
-participant "Web UI" as UI
-participant "WorkflowController" as C
-participant "PlantCareFacade" as F
-participant "PlantService" as S
-participant "Builder + Factories" as P
-database "H2 DB" as DB
-User -> UI: Enter plant details / Save
-UI -> C: POST /api/workflows/plants
-C -> F: registerPlant(request)
-F -> S: add(request)
-S -> P: build plant + create tasks
-P --> S: Plant + CareTasks
-S -> DB: save plant and tasks
-DB --> S: persisted data
-S --> F: Plant
-F --> C: Plant
-C --> UI: 201 Created
-UI --> User: Plant card and tasks
+participant "PlantController" as Controller
+participant "PlantCareFacade" as Facade
+participant "GeminiPlantAdapter" as Adapter
+participant "PlantBuilder" as Builder
+participant "CareStrategyRegistry" as StrategyRegistry
+participant "CareSchedulingStrategy" as Strategy
+participant "CareEventPublisher" as Publisher
+
+User -> Controller: POST /api/plants/recognize (photo)
+activate Controller
+
+Controller -> Facade: processNewPlant(photo)
+activate Facade
+
+note right of Facade: Adapter Pattern
+Facade -> Adapter: identifyPlant(photo)
+activate Adapter
+Adapter --> Facade: PlantAnalysis (name, species, light)
+deactivate Adapter
+
+note right of Facade: Builder Pattern
+Facade -> Builder: new PlantBuilder()
+activate Builder
+Builder -> Builder: withName(analysis.name)
+Builder -> Builder: withSpecies(analysis.species)
+Builder -> Builder: withLightLevel(analysis.lightLevel)
+Builder --> Facade: Plant instance
+deactivate Builder
+
+note right of Facade: Strategy Pattern
+Facade -> StrategyRegistry: getStrategy(CareMode.STANDARD)
+activate StrategyRegistry
+StrategyRegistry --> Facade: StandardCareStrategy
+deactivate StrategyRegistry
+
+Facade -> Strategy: calculateNextCareDate(Plant)
+activate Strategy
+Strategy --> Facade: nextCareDate
+deactivate Strategy
+
+note right of Facade: Observer Pattern
+Facade -> Publisher: publish(new CareEvent(PLANT_ADDED))
+activate Publisher
+Publisher --> Facade: void
+deactivate Publisher
+
+Facade --> Controller: Plant Details
+deactivate Facade
+
+Controller --> User: 200 OK (Plant JSON)
+deactivate Controller
 @enduml

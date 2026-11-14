@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class DemoData {
-    @Bean CommandLineRunner seed(PlantRepository plants, PlantService service) {
+    @Bean
+    CommandLineRunner seed(PlantRepository plants, PlantService service) {
         return args -> {
             if (plants.count() > 0) return;
             service.add(new PlantRequest("Monstera", "Monstera deliciosa", "Living Room", LightLevel.INDIRECT,
